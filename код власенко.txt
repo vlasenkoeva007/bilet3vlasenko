@@ -1,0 +1,81 @@
+#include <SPI.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_ILI9341.h>
+
+#define TFT_CS   10
+#define TFT_DC   9
+#define TFT_RST  8
+
+Adafruit_ILI9341 tft = Adafruit_ILI9341(TFT_CS, TFT_DC, TFT_RST);
+
+int hours = 0, minutes = 0, seconds = 0;
+unsigned long previousMillis = 0;
+
+void setup() {
+  Serial.begin(9600);
+  
+  // Инициализация дисплея с задержками
+  tft.begin();
+  delay(100);
+  tft.setRotation(1);  // Попробуйте 0,1,2,3
+  tft.fillScreen(ILI9341_BLACK);
+  delay(50);
+  
+  tft.setTextSize(4);
+  tft.setTextColor(ILI9341_GREEN, ILI9341_BLACK);  // Фон черный
+  
+  // Тестовое сообщение
+  tft.setCursor(10, 10);
+  tft.print("Starting...");
+  delay(1000);
+  tft.fillScreen(ILI9341_BLACK);
+}
+
+void loop() {
+  if (millis() - previousMillis >= 1000) {
+    previousMillis = millis();
+    seconds++;
+    if (seconds >= 60) { seconds = 0; minutes++;
+      if (minutes >= 60) { minutes = 0; hours++;
+        if (hours >= 24) hours = 0;
+      }
+    }
+    
+    tft.fillScreen(ILI9341_BLACK);
+    
+    // Рисуем сердечко (проверим, видно ли его)
+    drawHeart(30, 60, ILI9341_RED);
+    
+    // Текст с черным фоном
+    tft.setCursor(70, 70);
+    tft.setTextColor(ILI9341_GREEN, ILI9341_BLACK);
+    
+    if (hours < 10) tft.print("0");
+    tft.print(hours); tft.print(":");
+    if (minutes < 10) tft.print("0");
+    tft.print(minutes); tft.print(":");
+    if (seconds < 10) tft.print("0");
+    tft.print(seconds);
+    
+    // Вывод в Serial для отладки
+    Serial.print("[");
+    if (hours < 10) Serial.print("0");
+    Serial.print(hours); Serial.print(":");
+    if (minutes < 10) Serial.print("0");
+    Serial.print(minutes); Serial.print(":");
+    if (seconds < 10) Serial.print("0");
+    Serial.print(seconds);
+    Serial.println("]");
+  }
+}
+
+// Функция для рисования сердечка
+void drawHeart(int x, int y, uint16_t color) {
+  // Проверка границ (чтобы не рисовать за экраном)
+  if (x - 20 < 0) x = 30;
+  if (y + 25 > 320) y = 60;
+  
+  tft.fillCircle(x - 10, y - 5, 8, color);
+  tft.fillCircle(x + 10, y - 5, 8, color);
+  tft.fillTriangle(x - 20, y, x + 20, y, x, y + 25, color);
+}
